@@ -1,0 +1,14 @@
+# DAKboard kiosk display schedule.
+#
+# Turn the HDMI display off overnight and wake it in the morning. The reload
+# after wake handles Chromium pages that remain visually blank after HDMI power
+# changes or early-boot network timing.
+
+# Turn HDMI display off at 23:00 / 11:00 PM.
+00 23 * * * /usr/bin/vcgencmd display_power 0
+
+# Turn HDMI display on at 06:00 / 6:00 AM.
+00 06 * * * /usr/bin/vcgencmd display_power 1
+
+# Refresh DAKboard shortly after the display wakes.
+01 06 * * * DISPLAY=:0 XAUTHORITY=/home/pi/.Xauthority /usr/bin/xdotool key F5 >> /home/pi/kiosk.log 2>&1
