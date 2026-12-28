@@ -153,3 +153,39 @@ a completed treatment run. No recurring browser restart is added by these tools.
 Local validation: `bash -n raspberry-pi/kiosk-display/kiosk.sh` and
 `python3 -m unittest discover -s tests` from the repository root. The GitHub
 Actions workflow runs these checks; it does not deploy to the display.
+
+
+## Temporary memory containment
+
+`memory-guard.py` is a condition-based containment measure, not a leak fix. Its
+minute timer reads the existing privacy-filtered collector. It scopes Chromium
+PIDs to `dakboard-kiosk.service`, requires two independent high-memory samples,
+and applies a 30-minute restart cooldown. It triggers when the main browser PSS
+reaches 300 MiB, or available RAM falls below 128 MiB while the kiosk Chromium
+processes account for at least 350 MiB of PSS. Missing browser PSS does not count
+as zero or trigger a restart. Unrelated memory pressure alone is insufficient.
+
+Before queuing a restart of the kiosk service, it writes the process/memory
+snapshot into `/var/lib/chap-kiosk-memory/events.jsonl`. This log rotates at
+1 MiB with two backup files. The gateway unit is never restarted. The service
+runs as root to read process PSS and restart the one hardcoded kiosk unit;
+installed Python files must be root-owned and not writable by the browser user.
+Do not grant the browser user general systemctl/sudo rights.
+
+The guard defaults to inspection only. Without `--restart` it prints a sanitized
+decision and does not modify its state or restart anything. Installation paths:
+
+- collector and guard: `/usr/local/lib/chap-kiosk/`
+- guard unit and timer: `/etc/systemd/system/`
+- guard state and rotated evidence: `/var/lib/chap-kiosk-memory/` (0700)
+
+Validate the units with `systemd-analyze verify` on the target OS, inspect one
+manual dry run, then enable the timer. Inspect both the decision journal and
+actual kiosk health after deployment. Record any live emergency installation,
+source revision, backup, and rollback. This repository's CI validates code; it
+does not automatically deploy to the Pi.
+
+Every guard restart splits the growth comparison into separate browser-PID
+segments. Count these interventions as failures of sustained stability, even
+when they prevent an outage. A root-cause fix must be validated with zero guard
+interventions across at least 72 hours of normal display/refresh behavior.
