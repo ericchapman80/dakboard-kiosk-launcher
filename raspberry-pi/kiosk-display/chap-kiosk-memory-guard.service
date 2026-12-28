@@ -1,0 +1,16 @@
+[Unit]
+Description=Capture evidence and guard kiosk against memory exhaustion
+After=dakboard-kiosk.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/chap-kiosk/memory-guard.py --restart
+TimeoutStartSec=30
+UMask=0077
+StateDirectory=chap-kiosk-memory
+StateDirectoryMode=0700
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+ReadWritePaths=/var/lib/chap-kiosk-memory
